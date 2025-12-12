@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Registro de Infrações</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body onload="initApp()">
+
+  <header class="topbar">
+    <h2>Sistema de Infrações</h2>
+    <div class="user-info">
+      <span id="username"></span>
+      <button class="btn danger" onclick="logout()">Sair</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="card">
+      <h1>Registrar Infração</h1>
+
+      <form id="infractionForm" onsubmit="event.preventDefault(); saveInfraction();">
+
+        <label>Nome do aluno</label>
+        <input id="studentName" type="text" required>
+
+        <label>Matrícula</label>
+        <input id="studentId" type="text">
+
+        <label>Turma</label>
+        <input id="studentClass" type="text">
+
+        <label>Data</label>
+        <input id="date" type="date">
+
+        <label>Tipo</label>
+        <select id="type">
+          <option>Atraso</option>
+          <option>Desrespeito</option>
+          <option>Danos ao patrimônio</option>
+          <option>Uso indevido de celular</option>
+        </select>
+
+        <label>Gravidade</label>
+        <select id="severity">
+          <option value="leve">Leve</option>
+          <option value="media">Média</option>
+          <option value="grave">Grave</option>
+        </select>
+
+        <label>Descrição</label>
+        <textarea id="description"></textarea>
+
+        <label>Evidência (link)</label>
+        <input id="evidence" type="text">
+
+        <button type="submit" class="btn primary">Salvar</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Infrações Registradas</h2>
+      <div id="list" class="list"></div>
+    </section>
+
+  </main>
+
+<script>
+  let infractions = [];
+
+  function initApp() {
+    loadUser();
+    loadInfractions();
+  }
+
+  function loadUser() {
+    const user = JSON.parse(localStorage.getItem("loggedUser"));
+    if (!user) {
+      window.location.href = "login.html";
+      return;
+    }
+    document.getElementById("username").textContent = user.name;
+  }
+
+  function logout() {
+    localStorage.removeItem("loggedUser");
+    window.location.href = "login.html";
+  }
+
+  function loadInfractions() {
+    const saved = localStorage.getItem("infractions");
+
+    // Se não existir, vira array vazio
+    infractions = saved ? JSON.parse(saved) : [];
+
+    renderList();
+  }
+
+  function saveInfraction() {
+    const data = {
+      id: Date.now(),
+      name: document.getElementById("studentName").value.trim(),
+      matricula: document.getElementById("studentId").value.trim(),
+      turma: document.getElementById("studentClass").value.trim(),
+      date: document.getElementById("date").value,
+      type: document.getElementById("type").value,
+      severity: document.getElementById("severity").value,
+      desc: document.getElementById("description").value.trim(),
+      evidence: document.getElementById("evidence").value.trim()
+    };
+
+    infractions.unshift(data);
+
+    // SALVA NO LOCALSTORAGE
+    localStorage.setItem("infractions", JSON.stringify(infractions));
+
+    document.getElementById("infractionForm").reset();
+    renderList();
+  }
+
+  function renderList() {
+    const div = document.getElementById("list");
+    div.innerHTML = "";
+
+    if (infractions.length === 0) {
+      div.innerHTML = "<p class='empty'>Nenhuma infração registrada.</p>";
+      return;
+    }
+
+    infractions.forEach(inf => {
+      const item = document.createElement("div");
+      item.className = "item";
+
+      item.innerHTML = `
+        <div>
+          <strong>${inf.name}</strong> • ${inf.matricula || "—"}<br>
+          ${inf.type} • ${inf.severity} • ${inf.date}<br>
+          <small>${inf.desc}</small>
+        </div>
+        <button class="btn danger" onclick="deleteInfraction(${inf.id})">Excluir</button>
+      `;
+
+      div.appendChild(item);
+    });
+  }
+
+  function deleteInfraction(id) {
+    infractions = infractions.filter(i => i.id !== id);
+    localStorage.setItem("infractions", JSON.stringify(infractions));
+    renderList();
+  }
+</script>
+
+</body>
+</html>
